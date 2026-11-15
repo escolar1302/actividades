@@ -510,7 +510,7 @@ function viewResumen(){
     <div class="card"><h2>Empezar de nuevo</h2>
       <p style="margin:0 0 10px;color:var(--muted)">Borra todas las respuestas de este dispositivo.</p>
       <div id="reset-zone"><button class="btn ghost" data-reset="ask">Borrar mi progreso</button></div></div>`;
-  if(dlApi){ document.getElementById('btn-txt').hidden = false; document.getElementById('btn-csv').hidden = false; document.getElementById('btn-html').hidden = false; }
+  ['btn-txt','btn-csv','btn-html'].forEach(id=>{ const b = document.getElementById(id); if(b) b.hidden = false; });
 }
 
 /* ---------- exportar ---------- */
@@ -520,6 +520,15 @@ let dlApi = null;
   if(dlApi && location.hash === '#resumen') viewResumen();
 })();
 function say(t){ const m = document.getElementById('msg'); if(m) m.textContent = t; }
+async function saveFile(file){
+  if(dlApi) return dlApi.save(file);
+  /* Fuera de Claude (archivo HTML suelto): descarga común del navegador */
+  const type = /\.html$/.test(file.filename) ? 'text/html' : /\.csv$/.test(file.filename) ? 'text/csv' : 'text/plain';
+  const url = URL.createObjectURL(new Blob([file.data], {type: type + ';charset=utf-8'}));
+  const a = document.createElement('a'); a.href = url; a.download = file.filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url), 3000);
+}
 async function exportAction(kind){
   const nm = whoName().replace(/[^\wÁÉÍÓÚÑáéíóúñ ]/g,'').trim().replace(/\s+/g,'_') || 'alumno';
   if(kind === 'copy'){
@@ -532,11 +541,10 @@ async function exportAction(kind){
     }
     return;
   }
-  if(!dlApi) return;
   const file = kind === 'txt' ? {filename:`Resumen_fichas_${nm}.txt`, data:buildText()}
     : kind === 'html' ? {filename:`Resumen_fichas_${nm}.html`, data:buildHtml()}
     : {filename:`Resumen_fichas_${nm}.csv`, data:buildCsv()};
-  try{ await dlApi.save(file); say('Archivo guardado.'); }
+  try{ await saveFile(file); say('Archivo guardado.'); }
   catch(e){
     if(e && e.code === 'declined') say('No se guardó el archivo.');
     else say('No se pudo guardar el archivo acá. Usá "Copiar resumen".');
