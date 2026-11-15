@@ -380,6 +380,94 @@ function buildCsv(){
   }
   return '﻿' + rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
 }
+
+const REPORT_CSS = `
+:root{--bg:#F2F6FA;--fg:#1E2937;--muted:#5A6676;--card:#fff;--line:#D5DDE6;--ok:#1F8A4C;--bad:#C93B33;--amber:#F5A623;
+--t0:#E3F5F4;--t1:#FDEAE6;--t2:#EDE8FA;--display:'Fredoka','Nunito',system-ui,sans-serif;--body:'Nunito',system-ui,sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;padding:24px 16px 40px}
+.wrap{max-width:660px;margin:0 auto}
+h1,h2{font-family:var(--display);margin:0;line-height:1.15}
+h1{font-size:2rem;font-weight:700} h2{font-size:1.25rem;margin-bottom:10px}
+.sub{margin:4px 0 0;color:var(--muted)}
+.card{background:var(--card);border-radius:22px;padding:18px;margin-top:14px;border:2px solid var(--line);break-inside:avoid}
+.lab{font-weight:800;color:var(--muted);font-size:.85rem}
+.who{font-family:var(--display);font-size:1.3rem;font-weight:600;margin-top:2px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.tile{border-radius:20px;padding:14px 12px;text-align:center}
+.tile:nth-child(1){background:var(--t0)}.tile:nth-child(2){background:var(--t1)}.tile:nth-child(3){background:var(--t2)}
+.tile b{display:block;font-family:var(--display);font-size:1.8rem;font-weight:600}
+.tile span{font-size:.82rem;color:var(--muted);font-weight:700}
+.kinds{display:grid;gap:10px}
+.kind{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.kind .l{font-weight:700;font-size:.95rem}.kind .v{font-weight:800;font-size:.9rem}
+.meter{grid-column:1/-1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;background:var(--amber);border-radius:99px}
+.rows{display:grid;gap:8px}
+.rw{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--bg)}
+.rw b{font-family:var(--display);font-weight:600}
+.d{display:flex;gap:5px}.d i{width:16px;height:16px;border-radius:50%;border:2px solid var(--line);display:block}
+.d i.g{background:var(--ok);border-color:var(--ok)}.d i.a{background:var(--amber);border-color:var(--amber)}.d i.r{background:var(--bad);border-color:var(--bad)}
+.sc{font-weight:800;font-size:.9rem;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.85rem;color:var(--muted);font-weight:700}
+.legend span{display:inline-flex;align-items:center;gap:6px}.legend i{width:14px;height:14px;border-radius:50%;display:block}
+.note{margin:12px 0 0;color:var(--muted);font-size:.88rem}
+ul.err{margin:0;padding-left:20px;display:grid;gap:8px}
+ul.err li b{font-family:var(--display);font-weight:600}
+.foot{margin-top:18px;color:var(--muted);font-size:.82rem;text-align:center}
+@media (max-width:360px){.tiles{grid-template-columns:1fr}}
+@media print{body{background:#fff;padding:0}.card{border-color:#bbb}}
+`;
+function buildHtml(){
+  const st = stats(), ks = kindStats();
+  const pct = st.seen ? Math.round(st.first/st.seen*100) : 0;
+  const kinds = Object.entries(KIND).map(([k,lab])=>{
+    const v = ks[k]; const w = v.seen ? v.miss/v.seen*100 : 0;
+    return `<div class="kind"><span class="l">${lab}</span><span class="v">${v.miss} de ${v.seen}</span><div class="meter"><i style="width:${w}%"></i></div></div>`;
+  }).join('');
+  const rows = DATA.map(d=>{
+    const r = S.f[d.n];
+    let dots, sc = 'sin hacer';
+    if(r && r.st === 'done'){
+      dots = r.first.map((v,i)=>`<i class="${v?'g':(r.fin[i]?'a':'r')}"></i>`).join('');
+      sc = r.first.filter(Boolean).length + ' de 5';
+    } else { dots = '<i></i><i></i><i></i><i></i><i></i>'; if(r && r.st==='retry') sc = 'en curso'; }
+    return `<div class="rw"><b>Ficha ${d.n}</b><span class="d">${dots}</span><span class="sc">${sc}</span></div>`;
+  }).join('');
+  const errs = [];
+  for(const d of DATA){
+    const r = S.f[d.n];
+    if(!r || r.st !== 'done') continue;
+    d.items.forEach((it,i)=>{
+      if(!r.first[i]){
+        const marco = r.fa[i] ? 'se puede resolver' : 'no se puede';
+        errs.push(`<li><b>Ficha ${d.n}, situación ${i+1}</b> (${it.k==='ok' ? 'sí se podía resolver' : KIND[it.k].toLowerCase()}): marcó «${marco}», ${r.fin[i] ? 'lo corrigió en el 2.º intento' : 'siguió con error'}.</li>`);
+      }
+    });
+  }
+  const detail = errs.length
+    ? `<ul class="err">${errs.join('')}</ul>`
+    : `<p class="note" style="margin:0">${st.done ? 'No hubo errores en el primer intento.' : 'Todavía no hay fichas completadas.'}</p>`;
+  return `<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resumen de fichas de problemas - ${esc(whoName())}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>${REPORT_CSS}</style></head><body><div class="wrap">
+<h1>Mi resumen</h1><p class="sub">Fichas de problemas: ¿se puede resolver o no?</p>
+<div class="card"><div class="lab">Alumno/a</div><div class="who">${esc(whoName())}</div><div class="lab" style="margin-top:8px">Fecha: ${today()}</div></div>
+<div class="tiles">
+<div class="tile"><b>${st.done}/${DATA.length}</b><span>fichas completas</span></div>
+<div class="tile"><b>${st.seen?pct+' %':'–'}</b><span>acertó al primer intento</span></div>
+<div class="tile"><b>${st.corrected}</b><span>corregidas en el 2.º intento</span></div></div>
+<div class="card"><h2>Lo que más costó</h2><div class="kinds">${kinds}</div>
+<p class="note">Cuenta los errores del primer intento, según el tipo de situación.</p></div>
+<div class="card"><h2>Ficha por ficha</h2><div class="rows">${rows}</div>
+<div class="legend"><span><i style="background:var(--ok)"></i>Primer intento</span><span><i style="background:var(--amber)"></i>Corregida</span><span><i style="background:var(--bad)"></i>Con error</span></div></div>
+<div class="card"><h2>Detalle de los errores</h2>${detail}</div>
+<p class="foot">Generado con las Fichas de problemas</p>
+</div></body></html>`;
+}
+
 function viewResumen(){
   const st = stats(), ks = kindStats();
   const pct = st.seen ? Math.round(st.first/st.seen*100) : 0;
@@ -414,6 +502,7 @@ function viewResumen(){
         <button class="btn primary" data-export="copy">Copiar resumen</button>
         <button class="btn" data-export="txt" id="btn-txt" hidden>Guardar archivo (.txt)</button>
         <button class="btn" data-export="csv" id="btn-csv" hidden>Guardar para planilla (.csv)</button>
+        <button class="btn primary" data-export="html" id="btn-html" hidden>Guardar resumen con diseño (.html)</button>
       </div>
       <div class="msg" id="msg" role="status"></div>
       <details><summary>Ver el texto del resumen</summary><textarea id="preview" readonly>${esc(buildText())}</textarea></details>
@@ -421,7 +510,7 @@ function viewResumen(){
     <div class="card"><h2>Empezar de nuevo</h2>
       <p style="margin:0 0 10px;color:var(--muted)">Borra todas las respuestas de este dispositivo.</p>
       <div id="reset-zone"><button class="btn ghost" data-reset="ask">Borrar mi progreso</button></div></div>`;
-  if(dlApi){ document.getElementById('btn-txt').hidden = false; document.getElementById('btn-csv').hidden = false; }
+  if(dlApi){ document.getElementById('btn-txt').hidden = false; document.getElementById('btn-csv').hidden = false; document.getElementById('btn-html').hidden = false; }
 }
 
 /* ---------- exportar ---------- */
@@ -444,7 +533,9 @@ async function exportAction(kind){
     return;
   }
   if(!dlApi) return;
-  const file = kind === 'txt' ? {filename:`Resumen_fichas_${nm}.txt`, data:buildText()} : {filename:`Resumen_fichas_${nm}.csv`, data:buildCsv()};
+  const file = kind === 'txt' ? {filename:`Resumen_fichas_${nm}.txt`, data:buildText()}
+    : kind === 'html' ? {filename:`Resumen_fichas_${nm}.html`, data:buildHtml()}
+    : {filename:`Resumen_fichas_${nm}.csv`, data:buildCsv()};
   try{ await dlApi.save(file); say('Archivo guardado.'); }
   catch(e){
     if(e && e.code === 'declined') say('No se guardó el archivo.');
