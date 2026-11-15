@@ -1,0 +1,495 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Fichas de problemas</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap">
+<style>
+/* Concepto: un mazo de fichas apiladas (solo asoma la cabecera de cada una). Al tocar una, sube al frente y se abre.
+   Cada ficha conserva el color por posición (turquesa, coral, violeta, azul) de las fichas impresas. */
+:root{
+  --bg:#F2F6FA; --fg:#1E2937; --muted:#5A6676; --card:#FFFFFF; --line:#D5DDE6;
+  --h0:#1FA5A0; --h1:#F0644F; --h2:#7B5FD1; --h3:#2F80D1;
+  --t0:#E3F5F4; --t1:#FDEAE6; --t2:#EDE8FA; --t3:#E4EFFA;
+  --n0:#EF5B5B; --n1:#F5A623; --n2:#3DB36B; --n3:#3B8FE0; --n4:#8E5BD0;
+  --ok:#1F8A4C; --ok-bg:#DDF3E5; --bad:#C93B33; --bad-bg:#FBE2DF; --warn:#9A6200; --warn-bg:#FFF0CC;
+  --display:'Fredoka','Nunito',system-ui,sans-serif; --body:'Nunito',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161D; --fg:#EAF0F6; --muted:#9AA7B6; --card:#1A232D; --line:#2E3946;
+    --t0:#12302F; --t1:#38201C; --t2:#251F45; --t3:#14283F;
+    --ok:#52C783; --ok-bg:#163523; --bad:#FF8479; --bad-bg:#4A1F1C; --warn:#F2BE5A; --warn-bg:#41310E;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161D; --fg:#EAF0F6; --muted:#9AA7B6; --card:#1A232D; --line:#2E3946;
+  --t0:#12302F; --t1:#38201C; --t2:#251F45; --t3:#14283F;
+  --ok:#52C783; --ok-bg:#163523; --bad:#FF8479; --bad-bg:#4A1F1C; --warn:#F2BE5A; --warn-bg:#41310E;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:16px;line-height:1.45;
+  padding-block:20px 28px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button{font:inherit;color:inherit}
+h1,h2,h3{font-family:var(--display);margin:0;line-height:1.15;text-wrap:balance}
+.wrap{max-width:660px;margin:0 auto}
+.p0{--h:var(--h0);--t:var(--t0)} .p1{--h:var(--h1);--t:var(--t1)} .p2{--h:var(--h2);--t:var(--t2)} .p3{--h:var(--h3);--t:var(--t3)}
+:focus-visible{outline:3px solid var(--h3);outline-offset:3px}
+svg{display:block;flex:none}
+
+/* barra superior */
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+.top h1{font-size:clamp(1.7rem,6vw,2.3rem);font-weight:700}
+.top p{margin:4px 0 0;color:var(--muted);font-size:.98rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:999px;border:2px solid var(--fg);background:var(--card);font-weight:800;cursor:pointer;text-decoration:none}
+.btn.primary{background:var(--h3);border-color:var(--h3);color:#fff}
+.btn.big{min-height:52px;font-size:1.05rem}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{border-color:var(--line)}
+.progress{display:flex;align-items:center;gap:10px;margin:0 auto 18px;max-width:440px;color:var(--muted);font-weight:700;font-size:.92rem}
+.progress .track{flex:1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.progress .fill{height:100%;background:var(--n2);border-radius:99px;transition:width .3s}
+
+/* mazo */
+.deck{display:flex;flex-direction:column;max-width:440px;margin:0 auto;padding-top:6px}
+.dc{position:relative;display:flex;flex-direction:column;justify-content:flex-start;width:100%;height:178px;padding:10px;text-align:left;cursor:pointer;
+  border:3px solid var(--h);border-radius:26px;background:var(--t);box-shadow:0 -3px 10px rgb(0 0 0 / .07);
+  transition:transform .22s ease}
+.dc+.dc{margin-top:-120px}
+.dc:hover{transform:translateY(-6px)}
+.dc.raise{transform:translateY(-18px) scale(1.03);z-index:50;box-shadow:0 12px 28px rgb(0 0 0 / .22)}
+.pill{display:flex;align-items:center;justify-content:space-between;gap:8px;height:38px;padding:0 8px 0 18px;border-radius:99px;background:var(--h);color:#fff}
+.pill b{font-family:var(--display);font-size:1.15rem;font-weight:600;letter-spacing:.02em}
+.dots{display:flex;gap:5px}
+.dots i{width:12px;height:12px;border-radius:50%;background:#FFD54F}
+.dots i:nth-child(2){background:#fff} .dots i:nth-child(3){background:#FF8A80}
+.chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:99px;background:#fff;color:#1E2937;font-size:.82rem;font-weight:800}
+.chip svg{color:#1F8A4C}
+.dc .teaser{margin:14px 6px 0;font-weight:700}
+.dc .teaser small{display:block;color:var(--muted);font-weight:600;margin-top:2px}
+.dc .teaser .mini{display:flex;gap:6px;margin-top:10px}
+.mini i{width:22px;height:22px;border-radius:50%;display:block}
+
+/* ficha */
+.fc{max-width:660px;margin:0 auto;border:3px solid var(--h);border-radius:28px;background:var(--t);padding:14px 14px 18px;animation:rise .3s ease}
+@keyframes rise{from{transform:translateY(24px);opacity:.4}to{transform:none;opacity:1}}
+.fc .pill{height:44px}
+.fc .pill b{font-size:1.3rem}
+.consigna{margin:14px 6px 12px;font-weight:800}
+.sit{background:var(--card);border-radius:20px;padding:14px;margin-top:10px;border:2px solid transparent}
+.sit.good{border-color:var(--ok)} .sit.miss{border-color:var(--bad)} .sit.retry{border-color:var(--warn)}
+.sit-row{display:flex;gap:12px;align-items:flex-start}
+.num{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;color:#fff;font-family:var(--display);font-weight:600;flex:none}
+.sit-t{margin:0;font-size:1.05rem}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.opt{min-height:50px;border-radius:14px;border:2px solid var(--line);background:var(--bg);font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:7px;padding:6px 8px;line-height:1.15}
+.opt:hover:not(:disabled){border-color:var(--fg)}
+.opt.on.yes{background:var(--ok);border-color:var(--ok);color:#fff}
+.opt.on.no{background:var(--bad);border-color:var(--bad);color:#fff}
+:root[data-theme="dark"] .opt.on.yes,:root[data-theme="dark"] .opt.on.no{color:#10161D}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .opt.on.yes,:root:not([data-theme="light"]) .opt.on.no{color:#10161D}}
+.opt:disabled{cursor:default}
+.opt:disabled:not(.on){opacity:.45}
+.fb{display:flex;gap:10px;align-items:flex-start;margin-top:12px;padding:10px 12px;border-radius:14px;font-size:.96rem}
+.fb.good{background:var(--ok-bg);color:var(--fg)} .fb.miss{background:var(--bad-bg)} .fb.retry{background:var(--warn-bg)}
+.fb .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#fff;flex:none}
+.fb.good .ic{background:var(--ok)} .fb.miss .ic{background:var(--bad)} .fb.retry .ic{background:var(--warn)}
+:root[data-theme="dark"] .fb .ic{color:#10161D}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .fb .ic{color:#10161D}}
+.fb strong{display:block}
+.bar{position:sticky;bottom:0;z-index:20;margin-top:14px;padding:12px 4px 4px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between;
+  background:linear-gradient(to bottom,transparent,var(--t) 30%)}
+.bar .count{display:flex;gap:6px}
+.bar .count i{width:14px;height:14px;border-radius:50%;background:var(--line);border:2px solid var(--card)}
+.bar .count i.on{background:var(--h)}
+.bar .acts{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
+.done-banner{margin-top:14px;padding:14px;border-radius:20px;background:var(--card);text-align:center}
+.done-banner h2{font-size:1.4rem}
+.done-banner p{margin:6px 0 0;color:var(--muted)}
+.navrow{display:flex;justify-content:space-between;align-items:center;max-width:660px;margin:0 auto 12px}
+.linkbtn{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:8px 4px;font-weight:800;cursor:pointer;color:var(--fg)}
+
+/* resumen */
+.card{background:var(--card);border-radius:22px;padding:18px;margin-top:14px;border:2px solid var(--line)}
+.card h2{font-size:1.25rem;margin-bottom:10px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.tile{border-radius:20px;padding:14px 12px;text-align:center}
+.tile:nth-child(1){background:var(--t0)} .tile:nth-child(2){background:var(--t1)} .tile:nth-child(3){background:var(--t2)}
+.tile b{display:block;font-family:var(--display);font-size:1.8rem;font-weight:600;font-variant-numeric:tabular-nums}
+.tile span{font-size:.82rem;color:var(--muted);font-weight:700}
+.field label{display:block;font-weight:800;margin-bottom:6px}
+.field input{width:100%;min-height:48px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--fg);padding:0 14px;font:inherit}
+.kinds{display:grid;gap:10px}
+.kind{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center}
+.kind .lab{font-weight:700;font-size:.95rem}
+.kind .val{font-variant-numeric:tabular-nums;font-weight:800;font-size:.9rem}
+.kind .meter{grid-column:1/-1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}
+.kind .meter i{display:block;height:100%;background:var(--n1);border-radius:99px}
+.rows{display:grid;gap:8px}
+.rw{display:grid;grid-template-columns:84px 1fr auto;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;background:var(--bg)}
+.rw b{font-family:var(--display);font-weight:600}
+.rw .d{display:flex;gap:6px}
+.rw .d i{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);display:block}
+.rw .d i.g{background:var(--ok);border-color:var(--ok)} .rw .d i.a{background:var(--n1);border-color:var(--n1)} .rw .d i.r{background:var(--bad);border-color:var(--bad)}
+.rw .sc{font-variant-numeric:tabular-nums;font-weight:800;font-size:.9rem;color:var(--muted)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:.85rem;color:var(--muted);font-weight:700}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:14px;height:14px;border-radius:50%;display:block}
+.exp{display:flex;gap:10px;flex-wrap:wrap}
+.msg{margin-top:10px;font-weight:700;min-height:1.4em}
+details{margin-top:12px}
+summary{cursor:pointer;font-weight:800}
+textarea{width:100%;min-height:200px;margin-top:8px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--fg);padding:10px;font:.85rem/1.45 ui-monospace,Menlo,Consolas,monospace}
+.confirm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+@media (max-width:360px){.tiles{grid-template-columns:1fr}}
+.rw .d i{width:16px;height:16px}.rw .d{gap:5px}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+</style>
+
+<div class="wrap" id="app"></div>
+
+<script>
+const DATA = [{"n": 1, "items": [{"t": "En la escuela hay 312 alumnos a la mañana y 275 a la tarde. ¿Cuántos alumnos hay en total?", "k": "ok", "w": "suma"}, {"t": "Mateo juntó 130 figuritas y su hermana juntó 85.", "k": "pregunta", "w": "Dice cuántas figuritas juntaron, pero no hay ninguna pregunta para contestar."}, {"t": "En el coro de la escuela cantan 32 chicos. ¿Quién canta mejor?", "k": "sentido", "w": "Quién canta mejor no se averigua con una cuenta."}, {"t": "En la panadería había 245 facturas. Se vendieron 118. ¿Cuántas quedan?", "k": "ok", "w": "resta"}, {"t": "Lucía tenía algunas monedas y gastó $ 40. ¿Cuántas monedas le quedan?", "k": "dato", "w": "No dice cuántas monedas tenía, y además $ 40 es plata, no monedas."}]}, {"n": 2, "items": [{"t": "Sofía tiene 3 conejos, 6 pájaros y 2 peces. ¿Cuántos años tiene Sofía?", "k": "sobra", "w": "Los conejos, los pájaros y los peces no dicen la edad de Sofía."}, {"t": "Ana tiene 350 figuritas y Bruno tiene 275. ¿Cuántas figuritas más tiene Ana que Bruno?", "k": "ok", "w": "resta"}, {"t": "Joaquín leyó algunas páginas de su libro de 400 páginas. ¿Cuántas páginas le faltan leer?", "k": "dato", "w": "No dice cuántas páginas leyó (\"algunas\"). Falta ese dato."}, {"t": "Un perro mide 60 cm y un gato mide 25 cm. ¿Quién es más simpático?", "k": "sentido", "w": "Lo simpático no se mide en centímetros ni se calcula."}, {"t": "En una caja hay 480 clips. Se agregaron 135 más. ¿Cuántos clips hay ahora?", "k": "ok", "w": "suma"}]}, {"n": 3, "items": [{"t": "Martina quiere llegar a 600 figuritas y ya tiene 450. ¿Cuántas figuritas le faltan?", "k": "ok", "w": "resta"}, {"t": "Un tren salió con 320 pasajeros. En la estación bajaron algunos. ¿Cuántos pasajeros quedaron?", "k": "dato", "w": "No dice cuántos pasajeros bajaron. Falta ese dato."}, {"t": "En la verdulería había 90 kg de papas y se vendieron 35 kg.", "k": "pregunta", "w": "Dice cuántos kilos había y cuántos se vendieron, pero no hay pregunta."}, {"t": "Un camión llevaba 750 kg de carga y descargó 280 kg. ¿Cuántos kilos le quedan?", "k": "ok", "w": "resta"}, {"t": "Tomás mide 135 cm, pesa 32 kg y tiene 9 primos. ¿Cuántos hermanos tiene Tomás?", "k": "sobra", "w": "La altura, el peso y los primos no dicen cuántos hermanos tiene Tomás."}]}, {"n": 4, "items": [{"t": "En la plaza hay 48 palomas y 15 árboles. ¿Qué paloma vuela más alto?", "k": "sentido", "w": "Con la cantidad de palomas y de árboles no se puede saber qué paloma vuela más alto."}, {"t": "Valentina tenía $ 900 y compró un juguete de $ 345. ¿Cuánto dinero le queda?", "k": "ok", "w": "resta"}, {"t": "Un tanque tenía 600 litros de agua. Se usaron 250 litros y se agregaron algunos más. ¿Cuántos litros hay ahora?", "k": "dato", "w": "No dice cuántos litros se agregaron. Falta ese dato."}, {"t": "Ayer entraron 428 personas al museo y hoy entraron 359. ¿Cuántas personas entraron en los dos días?", "k": "ok", "w": "suma"}, {"t": "Julián pagó una campera de $ 780 con un billete de $ 1000.", "k": "pregunta", "w": "Dice cuánto costó la campera y con qué pagó, pero no hay pregunta."}]}, {"n": 5, "items": [{"t": "El lunes se vendieron 640 entradas al cine y el martes 580. ¿Cuántas entradas más se vendieron el lunes?", "k": "ok", "w": "resta"}, {"t": "Rocío tiene 9 años, 2 hermanos y una mochila roja. ¿Cuántas figuritas tiene Rocío?", "k": "sobra", "w": "La edad, los hermanos y la mochila no dicen cuántas figuritas tiene Rocío."}, {"t": "En la biblioteca hay 520 libros de cuentos y 340 de ciencias.", "k": "pregunta", "w": "Da las cantidades de dos tipos de libros, pero no hay pregunta."}, {"t": "Luciano tiene $ 275 y su mamá le dio $ 150 más. ¿Cuánto dinero tiene ahora?", "k": "ok", "w": "suma"}, {"t": "Hay 18 nubes en el cielo. ¿Cuál nube es la más feliz?", "k": "sentido", "w": "Una nube no puede ser feliz. No se contesta con una cuenta."}]}, {"n": 6, "items": [{"t": "Un álbum tiene 480 figuritas y Nico ya pegó 365. ¿Cuántas le faltan pegar?", "k": "ok", "w": "resta"}, {"t": "Sol compró un cuaderno de $ 250 y otro cuaderno. ¿Cuánto gastó en total?", "k": "dato", "w": "No dice cuánto costó el otro cuaderno. Falta ese dato."}, {"t": "El pizarrón del aula mide 3 metros de largo. ¿Qué sueña el pizarrón?", "k": "sentido", "w": "Un pizarrón no sueña."}, {"t": "En un camping había 154 carpas. Llegaron 87 más. ¿Cuántas carpas hay ahora?", "k": "ok", "w": "suma"}, {"t": "En una canasta hay 24 manzanas, 18 peras y 10 bananas. ¿Cuántas naranjas hay?", "k": "sobra", "w": "Hay manzanas, peras y bananas, pero ningún dato sobre naranjas."}]}, {"n": 7, "items": [{"t": "Hay 6 cajas con 8 lápices cada una. ¿Cuántos lápices hay en total?", "k": "ok", "w": "mult"}, {"t": "Una librería recibió cajas con 12 cuadernos cada una. ¿Cuántos cuadernos recibió en total?", "k": "dato", "w": "No dice cuántas cajas recibió. Falta ese dato."}, {"t": "Lola tenía 360 stickers y regaló 125. ¿Cuántos stickers le quedan?", "k": "ok", "w": "resta"}, {"t": "En la heladería hay 5 sabores de helado. ¿Qué sabor es el más educado?", "k": "sentido", "w": "El sabor de un helado no puede ser educado."}, {"t": "Una bolsa trae 4 caramelos y cuesta $ 60. Daniela tiene 2 hermanos. ¿Cuántos caramelos come Daniela?", "k": "sobra", "w": "El precio de la bolsa y los hermanos de Daniela no dicen cuántos caramelos come."}]}, {"n": 8, "items": [{"t": "En cada fila del cine hay 10 butacas y hay 12 filas.", "k": "pregunta", "w": "Dice cuántas butacas hay por fila y cuántas filas, pero no hay pregunta."}, {"t": "En una sala hay 9 filas de 6 sillas. ¿Cuántas sillas hay?", "k": "ok", "w": "mult"}, {"t": "Mía tiene 4 gatos, 2 loros y 7 plantas. ¿Cuánto mide Mía?", "k": "sobra", "w": "Los gatos, los loros y las plantas no dicen cuánto mide Mía."}, {"t": "Un colectivo salió con 38 pasajeros. En la primera parada subieron 14. ¿Cuántos pasajeros hay ahora?", "k": "ok", "w": "suma"}, {"t": "Un pulpo tiene 8 brazos. ¿Cuántos amigos tiene el pulpo?", "k": "sobra", "w": "Los brazos del pulpo no dicen cuántos amigos tiene."}]}, {"n": 9, "items": [{"t": "Cada alfajor cuesta $ 40. Si compro 5 alfajores, ¿cuánto pago?", "k": "ok", "w": "mult"}, {"t": "Compré 6 alfajores. ¿Cuánto pagué en total?", "k": "dato", "w": "No dice cuánto cuesta cada alfajor. Falta ese dato."}, {"t": "Abril tiene 275 figuritas y Dante tiene 190. ¿Cuántas figuritas tienen entre los dos?", "k": "ok", "w": "suma"}, {"t": "Una semana tiene 7 días. ¿Cuál de los días es el más veloz?", "k": "sentido", "w": "Los días de la semana no corren carreras."}, {"t": "Una docena de huevos cuesta $ 90. Hay 4 vacas en el campo. ¿Cuántos kilos de leche dan?", "k": "sobra", "w": "Los huevos y las vacas no dicen cuántos kilos de leche dan."}]}, {"n": 10, "items": [{"t": "En un álbum entran 8 figuritas por hoja y tiene 20 hojas.", "k": "pregunta", "w": "Dice cuántas figuritas entran por hoja y cuántas hojas tiene, pero no hay pregunta."}, {"t": "Hay 7 bolsas con 9 naranjas cada una. ¿Cuántas naranjas hay?", "k": "ok", "w": "mult"}, {"t": "Una escuela tenía 640 libros y compró 85 más. ¿Cuántos libros tiene ahora?", "k": "ok", "w": "suma"}, {"t": "Un gato tiene 4 patas. ¿Cuál pata es la más inteligente?", "k": "sentido", "w": "Una pata no puede ser inteligente."}, {"t": "En cada plato hay 5 galletitas. ¿Cuántas galletitas hay en todos los platos?", "k": "dato", "w": "No dice cuántos platos hay. Falta ese dato."}]}, {"n": 11, "items": [{"t": "Mateo armó 4 pilas de 25 monedas cada una. ¿Cuántas monedas tiene?", "k": "ok", "w": "mult"}, {"t": "Bruno compró 5 paquetes de 10 galletitas y tiene un perro llamado Max. ¿Cuántos años tiene Bruno?", "k": "sobra", "w": "Las galletitas y el perro no dicen cuántos años tiene Bruno."}, {"t": "Una ruta tiene 900 km y ya recorrimos 360 km. ¿Cuántos kilómetros faltan?", "k": "ok", "w": "resta"}, {"t": "Hay 3 bandejas con 12 empanadas cada una y se comieron 7.", "k": "pregunta", "w": "Dice cuántas empanadas había y cuántas se comieron, pero no hay pregunta."}, {"t": "Se vendieron 8 paquetes de yerba. ¿Quién toma mejor el mate?", "k": "sentido", "w": "Los paquetes de yerba no dicen quién toma mejor el mate."}]}, {"n": 12, "items": [{"t": "Sara compró 3 remeras y pagó con un billete. ¿Cuánto le dieron de vuelto?", "k": "dato", "w": "No dice cuánto cuesta una remera ni con qué billete pagó. Faltan datos."}, {"t": "Una caja tiene 5 filas de 10 bombones. ¿Cuántos bombones hay en la caja?", "k": "ok", "w": "mult"}, {"t": "En una pileta había 125 personas. Se fueron 48. ¿Cuántas personas quedaron?", "k": "ok", "w": "resta"}, {"t": "Un auto viaja a 80 km por hora. ¿Qué canción prefiere el auto?", "k": "sentido", "w": "Un auto no tiene gustos de canciones."}, {"t": "Hay 6 sillas, 2 mesas y 1 alfombra en el comedor. ¿Cuántas ventanas tiene la casa?", "k": "sobra", "w": "Las sillas, las mesas y la alfombra no dicen cuántas ventanas tiene la casa."}]}, {"n": 13, "items": [{"t": "Se reparten 24 caramelos en partes iguales entre 4 chicos. ¿Cuántos caramelos recibe cada uno?", "k": "ok", "w": "div"}, {"t": "Se reparten caramelos en partes iguales entre 4 chicos. ¿Cuántos caramelos recibe cada uno?", "k": "dato", "w": "No dice cuántos caramelos se reparten. Falta ese dato."}, {"t": "Camila tenía $ 700 y gastó $ 235. ¿Cuánto dinero le queda?", "k": "ok", "w": "resta"}, {"t": "En una canasta hay 12 huevos. ¿Cuál de los huevos nació primero?", "k": "sentido", "w": "Los huevos no se ordenan por quién nació primero."}, {"t": "En la biblioteca hay 8 estantes con 25 libros cada uno.", "k": "pregunta", "w": "Dice cuántos estantes hay y cuántos libros tiene cada uno, pero no hay pregunta."}]}, {"n": 14, "items": [{"t": "En un cumpleaños hay 36 sándwiches y 9 mesas.", "k": "pregunta", "w": "Dice cuántos sándwiches y cuántas mesas hay, pero no hay pregunta."}, {"t": "Hay 30 huevos y se guardan en cajas de 6. ¿Cuántas cajas se necesitan?", "k": "ok", "w": "div"}, {"t": "Una pileta tiene 850 litros de agua y se vaciaron 320. ¿Cuántos litros quedan?", "k": "ok", "w": "resta"}, {"t": "Dos amigos repartieron 10 figuritas y uno de ellos tiene 8 años. ¿Cuántos años tiene su mamá?", "k": "sobra", "w": "Las figuritas y la edad del amigo no dicen cuántos años tiene su mamá."}, {"t": "En una caja entran 6 huevos. ¿Quién cocina mejor?", "k": "sentido", "w": "Que en una caja entren 6 huevos no dice quién cocina mejor."}]}, {"n": 15, "items": [{"t": "Un estante tiene 8 cajas con 12 lápices cada una. ¿Cuántos lápices hay?", "k": "ok", "w": "mult"}, {"t": "Un kiosco vendió 5 bolsas de caramelos a la mañana y algunas más a la tarde. ¿Cuántas bolsas vendió en total?", "k": "dato", "w": "No dice cuántas bolsas vendió a la tarde. Falta ese dato."}, {"t": "El sábado fueron 312 personas al teatro y el domingo 289. ¿Cuántas personas fueron en total?", "k": "ok", "w": "suma"}, {"t": "Se compraron 7 paquetes de figuritas y cada paquete tiene 5.", "k": "pregunta", "w": "Dice cuántos paquetes compraron y cuántas figuritas tiene cada uno, pero no hay pregunta."}, {"t": "Una pizza se corta en 8 porciones. ¿Cuál porción es la más graciosa?", "k": "sentido", "w": "Una porción de pizza no puede ser graciosa."}]}, {"n": 16, "items": [{"t": "Hay 45 sillas para poner en 5 filas iguales. ¿Cuántas sillas van en cada fila?", "k": "ok", "w": "div"}, {"t": "Una maestra tiene 28 lápices, 5 cuadernos y 3 gomas. ¿Cuántos hijos tiene la maestra?", "k": "sobra", "w": "Los lápices, los cuadernos y las gomas no dicen cuántos hijos tiene la maestra."}, {"t": "Los 36 chicos de cuarto grado se dividieron en 6 equipos iguales.", "k": "pregunta", "w": "Dice cuántos chicos hay y cuántos equipos se armaron, pero no hay pregunta."}, {"t": "En el tanque había 500 litros y se agregaron 275. ¿Cuántos litros hay ahora?", "k": "ok", "w": "suma"}, {"t": "Para el acto se prepararon 45 sillas. ¿Qué silla quiere sentarse primero?", "k": "sentido", "w": "Una silla no quiere nada. No se contesta con una cuenta."}]}, {"n": 17, "items": [{"t": "Cada paquete trae 6 galletitas. Si compro 9 paquetes, ¿cuántas galletitas tengo?", "k": "ok", "w": "mult"}, {"t": "Una pizzería hizo 6 pizzas con la misma cantidad de porciones. ¿Cuántas porciones hizo en total?", "k": "dato", "w": "No dice cuántas porciones tiene cada pizza. Falta ese dato."}, {"t": "Una ruta tiene 720 km. Ya recorrimos 395 km. ¿Cuántos kilómetros faltan?", "k": "ok", "w": "resta"}, {"t": "Un pastor tiene 15 ovejas y 4 cabras. ¿Cuántos años tiene el pastor?", "k": "sobra", "w": "Las ovejas y las cabras no dicen la edad del pastor."}, {"t": "En la escuela hay 20 bancos. ¿Cuál banco tiene mejor letra?", "k": "sentido", "w": "Un banco no tiene letra."}]}, {"n": 18, "items": [{"t": "Un cuaderno tiene 48 hojas y hay 3 cuadernos.", "k": "pregunta", "w": "Dice cuántas hojas tiene cada cuaderno y cuántos cuadernos hay, pero no hay pregunta."}, {"t": "Un panadero acomoda 36 panes en 4 bolsas iguales. ¿Cuántos panes hay en cada bolsa?", "k": "ok", "w": "div"}, {"t": "En una feria había 468 puestos y se cerraron 150. ¿Cuántos puestos quedaron?", "k": "ok", "w": "resta"}, {"t": "Hay 12 relojes en el negocio. ¿Cuál reloj es el más puntual?", "k": "sentido", "w": "Los relojes del negocio no dicen cuál es el más puntual."}, {"t": "Una familia compró 2 entradas para el cine y pagó con $ 1000. ¿Cuánto recibió de vuelto?", "k": "dato", "w": "No dice cuánto cuesta cada entrada. Falta ese dato."}]}, {"n": 19, "items": [{"t": "Hay 5 estantes con 20 libros en cada uno. ¿Cuántos libros hay en total?", "k": "ok", "w": "mult"}, {"t": "Una bolsa tiene 10 caramelos y 3 amigos juegan a la pelota. ¿Cuántos goles hicieron?", "k": "sobra", "w": "Los caramelos y el partido de pelota no tienen relación: no se pueden saber los goles."}, {"t": "En la panadería había facturas y se vendieron 85. ¿Cuántas facturas quedan?", "k": "dato", "w": "No dice cuántas facturas había. Falta ese dato."}, {"t": "Tengo 375 figuritas y mi primo me regaló 250. ¿Cuántas figuritas tengo ahora?", "k": "ok", "w": "suma"}, {"t": "Hay 100 estrellas en el dibujo. ¿Cuál estrella tiene frío?", "k": "sentido", "w": "Una estrella no puede tener frío."}]}, {"n": 20, "items": [{"t": "Se repartieron 60 caramelos en partes iguales entre 6 chicos. ¿Cuántos caramelos recibió cada uno?", "k": "ok", "w": "div"}, {"t": "La cooperadora juntó $ 800 y gastó $ 350 en pelotas.", "k": "pregunta", "w": "Dice cuánto juntó la cooperadora y cuánto gastó, pero no hay pregunta."}, {"t": "Gabriela leyó 128 páginas y Emilio leyó 95. ¿Cuántas páginas más leyó Gabriela?", "k": "ok", "w": "resta"}, {"t": "Una canasta tiene 12 peras. A Marta le gustan las bicicletas rojas. ¿Cuántas peras comió Marta?", "k": "sobra", "w": "Que a Marta le gusten las bicicletas no dice cuántas peras comió."}, {"t": "Una maestra tiene 24 alumnos. ¿Quién sueña con más colores?", "k": "sentido", "w": "Con qué sueña alguien no se calcula."}]}];
+const DATA_CONSIGNA = "¿Cuáles de estas situaciones se pueden resolver? Explicá por qué es posible o no resolverlas en cada caso.";
+const KIND = {
+  ok: 'Se puede resolver',
+  pregunta: 'Falta la pregunta',
+  dato: 'Falta un dato',
+  sentido: 'La pregunta no tiene sentido',
+  sobra: 'Los datos no sirven para la pregunta'
+};
+const OPS = {suma:'una suma', resta:'una resta', mult:'una multiplicación', div:'una división'};
+const NUMC = ['var(--n0)','var(--n1)','var(--n2)','var(--n3)','var(--n4)'];
+const KEY = 'fichas-problemas-v1';
+const HINT = 'Releelo con cuidado: ¿tiene todos los datos y una pregunta que se pueda contestar con una cuenta?';
+
+const IC = {
+  check:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  cross:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg>',
+  again:'<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.2-5.1M5 4v4h4" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  star:'<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 16.9 6.6 19.8l1.1-6.1L3.2 9.4l6.1-.8z" fill="#F5A623"/></svg>',
+  back:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  next:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  sheet:'<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+};
+
+/* ---------- estado ---------- */
+let S = { name:'', f:{} };
+function load(){
+  try{ const raw = localStorage.getItem(KEY); if(raw){ const o = JSON.parse(raw); if(o && o.f) S = o; } }catch(e){}
+}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function rec(n){
+  if(!S.f[n]) S.f[n] = { a:[null,null,null,null,null], fa:null, first:null, fin:null, st:'new' };
+  return S.f[n];
+}
+const isOk = (n,i) => DATA[n-1].items[i].k === 'ok';
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const pos = n => 'p' + ((n-1)%4);
+
+/* ---------- navegación ---------- */
+const app = document.getElementById('app');
+function go(h){ if(location.hash === h) render(); else location.hash = h; }
+function render(){
+  const h = location.hash.replace('#','');
+  let m;
+  if(h === 'resumen') viewResumen();
+  else if((m = /^ficha-(\d+)$/.exec(h)) && +m[1]>=1 && +m[1]<=DATA.length) viewFicha(+m[1]);
+  else viewHome();
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', render);
+
+/* ---------- mazo ---------- */
+function stats(){
+  let done=0, first=0, seen=0, corrected=0;
+  for(const d of DATA){
+    const r = S.f[d.n];
+    if(r && r.st === 'done'){
+      done++; seen += 5;
+      r.first.forEach((v,i)=>{ if(v) first++; else if(r.fin[i]) corrected++; });
+    }
+  }
+  return {done, first, seen, corrected};
+}
+function viewHome(){
+  const st = stats();
+  const cards = DATA.map((d,idx)=>{
+    const r = S.f[d.n];
+    let chip = '';
+    if(r && r.st === 'done'){
+      const sc = r.first.filter(Boolean).length;
+      chip = `<span class="chip">${sc===5?IC.star:IC.check}${sc}/5</span>`;
+    } else if(r && r.st === 'retry'){
+      chip = `<span class="chip">${IC.again}En curso</span>`;
+    }
+    const last = idx === DATA.length-1;
+    const teaser = last ? `<div class="teaser">5 situaciones para pensar<small>Tocá la ficha para empezar</small></div>` : '';
+    return `<button class="dc ${pos(d.n)}" data-open="${d.n}" aria-label="Abrir ficha ${d.n}">
+      <div class="pill"><b>FICHA ${d.n}</b>${chip || '<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>'}</div>${teaser}</button>`;
+  }).join('');
+  app.innerHTML = `
+    <header class="top">
+      <div><h1>Fichas de problemas</h1><p>En cada situación, decidí si se puede resolver o no.</p></div>
+      <button class="btn" data-go="#resumen">${IC.sheet}Mi resumen</button>
+    </header>
+    <div class="progress"><span>${st.done} de ${DATA.length} fichas</span><div class="track"><div class="fill" style="width:${st.done/DATA.length*100}%"></div></div></div>
+    <div class="deck">${cards}</div>`;
+}
+
+/* ---------- ficha ---------- */
+function viewFicha(n){
+  const d = DATA[n-1], r = rec(n);
+  const answered = r.a.filter(v=>v!==null).length;
+  const sits = d.items.map((it,i)=>{
+    const a = r.a[i];
+    let cls = '', fb = '', locked = false;
+    if(r.st === 'retry'){
+      if(r.first[i]){ cls='good'; locked=true; fb = feedback(n,i,'good'); }
+      else { cls='retry'; fb = `<div class="fb retry"><span class="ic">${IC.again}</span><div><strong>Pensalo de nuevo</strong>${esc(HINT)}</div></div>`; }
+    } else if(r.st === 'done'){
+      locked = true;
+      cls = r.fin[i] ? 'good' : 'miss';
+      fb = feedback(n,i, r.fin[i] ? 'good' : 'miss');
+    }
+    const yes = a === true, no = a === false;
+    const dis = locked ? 'disabled' : '';
+    return `<div class="sit ${cls}">
+      <div class="sit-row"><span class="num" style="background:${NUMC[i]}">${i+1}</span><p class="sit-t">${esc(it.t)}</p></div>
+      <div class="ans" role="group" aria-label="Situación ${i+1}">
+        <button class="opt yes ${yes?'on':''}" ${dis} aria-pressed="${yes}" data-ans="${i}" data-v="1">${yes?IC.check:''}Se puede resolver</button>
+        <button class="opt no ${no?'on':''}" ${dis} aria-pressed="${no}" data-ans="${i}" data-v="0">${no?IC.cross:''}No se puede</button>
+      </div>${fb}</div>`;
+  }).join('');
+
+  let bar;
+  if(r.st === 'done'){
+    const sc = r.first.filter(Boolean).length;
+    const nextBtn = n < DATA.length
+      ? `<button class="btn primary big" data-go="#ficha-${n+1}">Siguiente ficha${IC.next}</button>`
+      : `<button class="btn primary big" data-go="#resumen">Ver mi resumen${IC.next}</button>`;
+    bar = `<div class="done-banner"><h2>${sc===5?'¡Ficha perfecta!':'¡Ficha completa!'}</h2>
+      <p>Acertaste ${sc} de 5 al primer intento.</p></div>
+      <div class="bar"><span></span><div class="acts"><button class="btn" data-go="#mazo">Volver al mazo</button>${nextBtn}</div></div>`;
+  } else {
+    const label = r.st === 'retry' ? 'Comprobar otra vez' : 'Comprobar';
+    const need = r.st === 'retry' ? r.first.filter(v=>!v).length : 5;
+    const have = r.st === 'retry' ? r.a.filter((v,i)=>!r.first[i] && v!==null).length : answered;
+    const ready = have === need;
+    const dots = [0,1,2,3,4].map(i=>`<i class="${r.a[i]!==null?'on':''}"></i>`).join('');
+    bar = `<div class="bar"><div class="count" aria-label="${answered} de 5 respondidas">${dots}</div>
+      <div class="acts"><button class="btn" data-go="#mazo">Volver al mazo</button>
+      <button class="btn primary big" data-check ${ready?'':'disabled'}>${label}</button></div></div>`;
+  }
+
+  app.innerHTML = `
+    <div class="navrow"><button class="linkbtn" data-go="#mazo">${IC.back}Mazo</button><button class="linkbtn" data-go="#resumen">Mi resumen</button></div>
+    <section class="fc ${pos(n)}">
+      <div class="pill"><b>FICHA ${n}</b><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+      <p class="consigna">${esc(DATA_CONSIGNA)}</p>
+      ${sits}${bar}
+    </section>`;
+}
+function feedback(n,i,kind){
+  const it = DATA[n-1].items[i];
+  const ok = it.k === 'ok';
+  const correct = ok ? 'Se puede resolver' : 'No se puede resolver';
+  const why = ok ? `Tiene todos los datos y una pregunta. Se resuelve con ${OPS[it.w]}.` : `${KIND[it.k]}. ${it.w}`;
+  if(kind === 'good'){
+    const r = S.f[n];
+    const fixed = r.first && !r.first[i] ? ' Lo corregiste.' : '';
+    return `<div class="fb good"><span class="ic">${IC.check}</span><div><strong>${correct}.${fixed}</strong>${esc(why)}</div></div>`;
+  }
+  return `<div class="fb miss"><span class="ic">${IC.cross}</span><div><strong>La respuesta correcta era: ${correct.toLowerCase()}.</strong>${esc(why)}</div></div>`;
+}
+function doCheck(n){
+  const r = rec(n);
+  const res = r.a.map((v,i)=> v === isOk(n,i));
+  if(r.st === 'new'){
+    r.first = res; r.fa = r.a.slice();
+    if(res.every(Boolean)){ r.fin = res; r.st = 'done'; }
+    else { r.st = 'retry'; r.a = r.a.map((v,i)=> res[i] ? v : null); }
+  } else if(r.st === 'retry'){
+    r.fin = res; r.st = 'done';
+  }
+  save(); viewFicha(n);
+}
+
+/* ---------- resumen ---------- */
+function kindStats(){
+  const out = {};
+  for(const k of Object.keys(KIND)) out[k] = {seen:0, miss:0};
+  for(const d of DATA){
+    const r = S.f[d.n];
+    if(!r || r.st !== 'done') continue;
+    d.items.forEach((it,i)=>{ out[it.k].seen++; if(!r.first[i]) out[it.k].miss++; });
+  }
+  return out;
+}
+function today(){ return new Date().toLocaleDateString('es-AR'); }
+function whoName(){ return (S.name || '').trim() || 'Sin nombre'; }
+function buildText(){
+  const st = stats(), ks = kindStats();
+  const pct = st.seen ? Math.round(st.first/st.seen*100) : 0;
+  const L = [];
+  L.push('RESUMEN DE FICHAS DE PROBLEMAS');
+  L.push('Alumno/a: ' + whoName());
+  L.push('Fecha: ' + today());
+  L.push('');
+  L.push(`Fichas completadas: ${st.done} de ${DATA.length}`);
+  L.push(`Situaciones acertadas al primer intento: ${st.first} de ${st.seen}` + (st.seen ? ` (${pct} %)` : ''));
+  L.push(`Situaciones corregidas en el segundo intento: ${st.corrected}`);
+  const hard = Object.entries(ks).filter(([k,v])=>v.miss>0).sort((a,b)=>b[1].miss-a[1].miss);
+  L.push('');
+  L.push('Lo que más costó (errores en el primer intento):');
+  if(hard.length) hard.forEach(([k,v])=> L.push(`- ${KIND[k]}: ${v.miss} de ${v.seen}`));
+  else L.push(st.done ? '- Ningún error en el primer intento.' : '- Todavía no hay fichas completadas.');
+  L.push('');
+  L.push('Detalle por ficha:');
+  let any = false;
+  for(const d of DATA){
+    const r = S.f[d.n];
+    if(!r || r.st !== 'done') continue;
+    any = true;
+    const sc = r.first.filter(Boolean).length;
+    let line = `Ficha ${d.n}: ${sc} de 5 al primer intento.`;
+    const errs = [];
+    d.items.forEach((it,i)=>{
+      if(!r.first[i]){
+        const marco = r.fa[i] ? 'se puede resolver' : 'no se puede';
+        const fin = r.fin[i] ? 'lo corrigió' : 'siguió con error';
+        errs.push(`situación ${i+1} (${it.k==='ok' ? 'sí se podía resolver' : KIND[it.k].toLowerCase()}): marcó "${marco}", ${fin}`);
+      }
+    });
+    if(errs.length) line += ' Errores: ' + errs.join('; ') + '.';
+    L.push(line);
+  }
+  if(!any) L.push('Todavía no hay fichas completadas.');
+  return L.join('\n');
+}
+function csvCell(v){ v = String(v); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v; }
+function buildCsv(){
+  const rows = [['Alumno','Ficha','Situación','Tipo de situación','Respuesta correcta','Marcó en el 1.º intento','1.º intento','Resultado final']];
+  for(const d of DATA){
+    const r = S.f[d.n];
+    if(!r || r.st !== 'done') continue;
+    d.items.forEach((it,i)=>{
+      rows.push([whoName(), d.n, i+1, KIND[it.k], it.k==='ok'?'Se puede resolver':'No se puede resolver',
+        r.fa[i]?'Se puede resolver':'No se puede resolver', r.first[i]?'Correcto':'Incorrecto', r.fin[i]?'Correcto':'Incorrecto']);
+    });
+  }
+  return '﻿' + rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
+}
+function viewResumen(){
+  const st = stats(), ks = kindStats();
+  const pct = st.seen ? Math.round(st.first/st.seen*100) : 0;
+  const kinds = Object.entries(KIND).map(([k,lab])=>{
+    const v = ks[k]; const w = v.seen ? v.miss/v.seen*100 : 0;
+    return `<div class="kind"><span class="lab">${lab}</span><span class="val">${v.miss} de ${v.seen}</span><div class="meter"><i style="width:${w}%"></i></div></div>`;
+  }).join('');
+  const rows = DATA.map(d=>{
+    const r = S.f[d.n];
+    let dots = '', sc = 'sin hacer';
+    if(r && r.st === 'done'){
+      dots = r.first.map((v,i)=>`<i class="${v?'g':(r.fin[i]?'a':'r')}"></i>`).join('');
+      sc = r.first.filter(Boolean).length + ' de 5';
+    } else { dots = '<i></i><i></i><i></i><i></i><i></i>'; if(r && r.st==='retry') sc = 'en curso'; }
+    return `<div class="rw"><b>Ficha ${d.n}</b><span class="d">${dots}</span><span class="sc">${sc}</span></div>`;
+  }).join('');
+  app.innerHTML = `
+    <div class="navrow"><button class="linkbtn" data-go="#mazo">${IC.back}Mazo</button><span></span></div>
+    <header class="top"><div><h1>Mi resumen</h1><p>Lo que trabajaste hasta ahora. Podés compartirlo con tu docente.</p></div></header>
+    <div class="card field"><label for="nombre">Tu nombre</label><input id="nombre" type="text" autocomplete="off" placeholder="Nombre y apellido" value="${esc(S.name||'')}"></div>
+    <div class="tiles">
+      <div class="tile"><b>${st.done}/${DATA.length}</b><span>fichas completas</span></div>
+      <div class="tile"><b>${st.seen?pct+' %':'–'}</b><span>acertaste al primer intento</span></div>
+      <div class="tile"><b>${st.corrected}</b><span>corregidas en el 2.º intento</span></div>
+    </div>
+    <div class="card"><h2>Lo que más costó</h2><div class="kinds">${kinds}</div>
+      <p style="margin:12px 0 0;color:var(--muted);font-size:.88rem">Cuenta los errores del primer intento, según el tipo de situación.</p></div>
+    <div class="card"><h2>Ficha por ficha</h2><div class="rows">${rows}</div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Primer intento</span><span><i style="background:var(--n1)"></i>Corregida</span><span><i style="background:var(--bad)"></i>Con error</span></div></div>
+    <div class="card"><h2>Compartir con el docente</h2>
+      <div class="exp">
+        <button class="btn primary" data-export="copy">Copiar resumen</button>
+        <button class="btn" data-export="txt" id="btn-txt" hidden>Guardar archivo (.txt)</button>
+        <button class="btn" data-export="csv" id="btn-csv" hidden>Guardar para planilla (.csv)</button>
+      </div>
+      <div class="msg" id="msg" role="status"></div>
+      <details><summary>Ver el texto del resumen</summary><textarea id="preview" readonly>${esc(buildText())}</textarea></details>
+    </div>
+    <div class="card"><h2>Empezar de nuevo</h2>
+      <p style="margin:0 0 10px;color:var(--muted)">Borra todas las respuestas de este dispositivo.</p>
+      <div id="reset-zone"><button class="btn ghost" data-reset="ask">Borrar mi progreso</button></div></div>`;
+  if(dlApi){ document.getElementById('btn-txt').hidden = false; document.getElementById('btn-csv').hidden = false; }
+}
+
+/* ---------- exportar ---------- */
+let dlApi = null;
+(async()=>{
+  try{ dlApi = (window.claude && claude.use) ? await claude.use('downloads') : null; }catch(e){ dlApi = null; }
+  if(dlApi && location.hash === '#resumen') viewResumen();
+})();
+function say(t){ const m = document.getElementById('msg'); if(m) m.textContent = t; }
+async function exportAction(kind){
+  const nm = whoName().replace(/[^\wÁÉÍÓÚÑáéíóúñ ]/g,'').trim().replace(/\s+/g,'_') || 'alumno';
+  if(kind === 'copy'){
+    const text = buildText();
+    try{ await navigator.clipboard.writeText(text); say('Resumen copiado. Pegalo en un mensaje o en el aula virtual.'); }
+    catch(e){
+      const d = document.querySelector('details'); if(d) d.open = true;
+      const ta = document.getElementById('preview'); if(ta){ ta.focus(); ta.select(); }
+      say('No se pudo copiar solo. El texto quedó seleccionado: copialo con Ctrl+C o con el menú de tu dispositivo.');
+    }
+    return;
+  }
+  if(!dlApi) return;
+  const file = kind === 'txt' ? {filename:`Resumen_fichas_${nm}.txt`, data:buildText()} : {filename:`Resumen_fichas_${nm}.csv`, data:buildCsv()};
+  try{ await dlApi.save(file); say('Archivo guardado.'); }
+  catch(e){
+    if(e && e.code === 'declined') say('No se guardó el archivo.');
+    else say('No se pudo guardar el archivo acá. Usá "Copiar resumen".');
+  }
+}
+
+/* ---------- eventos ---------- */
+app.addEventListener('click', e=>{
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.go){ go(t.dataset.go); return; }
+  if(t.dataset.open){
+    const n = t.dataset.open;
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    t.classList.add('raise');
+    setTimeout(()=>go('#ficha-'+n), reduce ? 0 : 230);
+    return;
+  }
+  const m = /^ficha-(\d+)$/.exec(location.hash.replace('#',''));
+  if(t.dataset.ans !== undefined && m){
+    const n = +m[1], r = rec(n);
+    if(r.st === 'done') return;
+    const i = +t.dataset.ans; if(r.st === 'retry' && r.first[i]) return;
+    r.a[i] = t.dataset.v === '1'; save(); viewFicha(n);
+    const again = app.querySelector(`[data-ans="${i}"][data-v="${t.dataset.v}"]`); if(again) again.focus({preventScroll:true});
+    return;
+  }
+  if(t.hasAttribute('data-check') && m){ doCheck(+m[1]); return; }
+  if(t.dataset.export){ exportAction(t.dataset.export); return; }
+  if(t.dataset.reset === 'ask'){
+    document.getElementById('reset-zone').innerHTML = `<div class="confirm"><span style="font-weight:700">¿Seguro? No se puede deshacer.</span>
+      <button class="btn" data-reset="yes" style="border-color:var(--bad);color:var(--bad)">Sí, borrar</button><button class="btn ghost" data-reset="no">Cancelar</button></div>`;
+    return;
+  }
+  if(t.dataset.reset === 'yes'){ S = {name:'', f:{}}; save(); viewResumen(); return; }
+  if(t.dataset.reset === 'no'){ viewResumen(); }
+});
+app.addEventListener('input', e=>{
+  if(e.target.id === 'nombre'){
+    S.name = e.target.value; save();
+    const ta = document.getElementById('preview'); if(ta) ta.value = buildText();
+  }
+});
+
+load(); render();
+</script>
+
+</body></html>
