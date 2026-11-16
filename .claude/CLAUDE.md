@@ -45,6 +45,13 @@ sin subir, commits sin bajar y archivos nuevos o modificados.
 - "Bajar" significa `git pull`.
 - "Subir" significa `git push`.
 
+### Cuando digo "subí"
+
+Hacer todo lo necesario, sin pedir confirmación en cada paso: `git fetch`; si la copia está atrasada,
+`git pull`; `git add` de lo nuevo y modificado (sin archivos temporales ni de otros temas); commit con un
+mensaje descriptivo; `git push`; y comprobar que quedó sin diferencias con el remoto. Si algo choca o
+diverge, parar y preguntarme.
+
 ### Pull requests
 
 - Si hay pull requests abiertos, avisarme.
