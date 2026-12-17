@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Armador de evaluaciones - Matemática</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:14px Arial,Helvetica,sans-serif;background:#eef0f4;color:#1c2430}
+header{position:sticky;top:0;z-index:5;background:#24344d;color:#fff;padding:8px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:16px;margin:0 14px 0 0}
+button,select,input{font:inherit;padding:5px 9px;border:1px solid #b6bfcc;border-radius:5px;background:#fff;color:#1c2430}
+button{cursor:pointer}
+button:hover{background:#e8eef7}
+header button.tab.on{background:#ffd666;border-color:#ffd666}
+.sp{flex:1}
+.vista{display:none;padding:14px}
+.vista.on{display:grid;gap:14px;align-items:start}
+#v-banco.on{grid-template-columns:230px minmax(0,1fr) 270px}
+#v-hoja.on{grid-template-columns:minmax(0,1fr) 260px}
+@media(max-width:950px){#v-banco.on,#v-hoja.on{grid-template-columns:1fr}}
+.panel{background:#fff;border-radius:8px;padding:12px;box-shadow:0 1px 3px #0002}
+.fijo{position:sticky;top:62px;max-height:calc(100vh - 76px);overflow:auto}
+.panel h2{font-size:14px;margin:0 0 8px}
+.panel label{display:block;font-weight:bold;margin:10px 0 4px;font-size:12px}
+.panel input[type=search],.panel select{width:100%}
+.chips{display:flex;flex-wrap:wrap;gap:4px}
+.chips button.on{background:#24344d;color:#fff;border-color:#24344d}
+.tarjeta{background:#fff;border-radius:8px;padding:10px 12px;margin-bottom:10px;box-shadow:0 1px 3px #0002;border-left:5px solid #ccc}
+.tarjeta.sel{border-left-color:#2e8b57;background:#f4fbf6}
+.cab{display:flex;gap:8px;align-items:flex-start}
+.cab h3{font-size:14px;margin:0;flex:1}
+.et{display:inline-block;font-size:11px;padding:1px 7px;border-radius:10px;margin:4px 4px 0 0;background:#e8eef7}
+.g3{background:#d9f2d9}.g4{background:#fff0c2}.g5{background:#ffdcc7}.g6{background:#ecd9f7}
+button.et{border:0;cursor:pointer;background:#eceef2}
+.vprevia{border:1px dashed #c3cad5;border-radius:6px;padding:8px;margin-top:8px;max-height:150px;overflow:hidden;position:relative;cursor:pointer}
+.vprevia.abierta{max-height:none}
+.vprevia:not(.abierta)::after{content:"ver más ▾";position:absolute;left:0;right:0;bottom:0;text-align:center;padding:16px 0 3px;background:linear-gradient(transparent,#fff 65%);color:#4a5a75;font-size:12px}
+details{margin-top:6px;font-size:12px}
+details p{margin:4px 0}
+.lista{list-style:none;padding:0;margin:0}
+.lista li{display:flex;gap:4px;align-items:center;padding:5px 0;border-bottom:1px solid #eee;font-size:12px}
+.lista li span{flex:1}
+.lista button{padding:1px 6px}
+table.mapa{border-collapse:collapse;width:100%;background:#fff}
+table.mapa td,table.mapa th{border:1px solid #cfd5de;padding:6px 10px;text-align:center}
+table.mapa td:first-child{text-align:left}
+table.mapa button{min-width:44px}
+.vacio{color:#b00020;background:#fdecee}
+
+/* contenido de las consignas (vista previa y hoja) */
+.cont{font:11pt/1.35 Arial,Helvetica,sans-serif;color:#000;overflow-wrap:break-word}
+.cont p{margin:5px 0;min-height:1em}
+.cont img{max-width:100%;height:auto}
+.cont table{border-collapse:collapse;width:100%;margin:4px 0}
+.cont td,.cont th{border:1px solid #808080;padding:3px 5px;vertical-align:middle}
+.cont td.sb{border:0}
+.cont td p{margin:1px 0}
+.cont .caja{display:inline-block;width:70px;height:38px;background:#bbb;border:2px solid #000;vertical-align:middle}
+
+#hoja{background:#fff;width:210mm;max-width:100%;margin:0 auto;padding:12mm 12mm 14mm 16mm;box-shadow:0 2px 8px #0003}
+#hoja h1{font:bold 16pt Arial;text-align:center;margin:0 0 10px}
+.item{position:relative;margin-bottom:14px}
+.item .fila{display:flex;gap:6px}
+.item .n{font:bold 11pt/1.35 Arial;margin-top:5px}
+.item .cont{flex:1;min-width:0;outline:none}
+.item:hover .cont,.item .cont:focus{background:#fffbe8}
+.herr{display:none;position:absolute;right:0;top:-13px;gap:3px;z-index:2}
+.herr button{font-size:11px;padding:1px 7px}
+.item:hover .herr,.item:focus-within .herr{display:flex}
+.item.salto{border-top:2px dashed #c33;padding-top:8px}
+.renglones{height:80px;border:1px solid #808080;margin:4px 0}
+#guia{display:none}
+
+@page{size:A4;margin:12mm 12mm 12mm 16mm}
+@media print{
+  body{background:#fff}
+  header,.lado,#v-banco,#v-mapa,.herr{display:none!important}
+  .vista{padding:0}
+  #v-hoja{display:block!important}
+  #hoja{width:auto;box-shadow:none;margin:0;padding:0}
+  .item{break-inside:avoid;margin-bottom:12px}
+  .item.salto{break-before:page;border:0;padding:0}
+  .item:hover .cont,.item .cont:focus{background:none}
+  body.imp-guia #v-hoja{display:none!important}
+  body.imp-guia #guia{display:block;font:10pt Arial}
+  #guia table{border-collapse:collapse;width:100%}
+  #guia th,#guia td{border:1px solid #777;padding:4px 6px;vertical-align:top;text-align:left}
+  #guia tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>Armador de evaluaciones</h1>
+  <button class="tab on" data-v="banco">Banco de consignas</button>
+  <button class="tab" data-v="hoja">Mi evaluación (<span id="cuenta">0</span>)</button>
+  <button class="tab" data-v="mapa">Mapa por grado y tema</button>
+  <span class="sp"></span>
+  <select id="guardadas" title="Evaluaciones guardadas"></select>
+  <button id="nueva">Nueva</button>
+  <button id="duplicar">Duplicar</button>
+  <button id="borrar">Borrar</button>
+  <button id="exportar" title="Descarga un archivo con todas tus evaluaciones">Descargar respaldo</button>
+  <button id="importar">Cargar respaldo</button>
+  <input type="file" id="archivo" accept=".json" hidden>
+</header>
+
+<main id="v-banco" class="vista on">
+  <aside class="panel fijo">
+    <h2>Filtros</h2>
+    <input type="search" id="buscar" placeholder="Buscar palabra...">
+    <label>Grado del contenido</label><div class="chips" id="f-grado"></div>
+    <label>Tema</label><select id="f-tema"></select>
+    <label>Tipo de contenido</label>
+    <select id="f-tipo"><option value="">Todos</option><option value="n">Nodal</option><option value="a">Ampliación</option></select>
+    <label>Evaluación de origen</label><div class="chips" id="f-origen"></div>
+    <p><button id="limpiar">Quitar filtros</button></p>
+  </aside>
+  <section><p id="resumen"></p><div id="tarjetas"></div></section>
+  <aside class="panel fijo lado"><h2>En la evaluación</h2><ul class="lista" id="l1"></ul></aside>
+</main>
+
+<main id="v-hoja" class="vista">
+  <section>
+    <div id="hoja">
+      <h1 id="titulo" contenteditable="true"></h1>
+      <div class="cont"><p>Nombre y apellido: ______________________________________ &nbsp; Fecha: ______________</p></div>
+      <div id="items"></div>
+    </div>
+  </section>
+  <aside class="panel fijo lado">
+    <label>Alumno/a (iniciales; no se imprime)</label><input id="alumno" type="search">
+    <p><button id="p-hoja">Imprimir hoja del alumno</button></p>
+    <p><button id="p-guia">Imprimir guía docente</button></p>
+    <p style="font-size:12px">Haz clic en el texto para editarlo. Los cambios son solo de esta evaluación. Al pasar el mouse aparecen los botones de cada consigna.</p>
+    <h2>Orden</h2><ul class="lista" id="l2"></ul>
+  </aside>
+</main>
+
+<main id="v-mapa" class="vista"><section class="panel"><h2>Cuántas consignas hay por tema y grado del contenido</h2><p>Toca un número para ver esas consignas. Las casillas en rojo no tienen todavía ninguna.</p><div id="mapa"></div></section></main>
+
+<div id="guia"></div>
+
+<script>
+const DATOS = /*BANCO*/;
+const ITEMS = DATOS.items, TEMAS = DATOS.temas, POR = Object.fromEntries(ITEMS.map(i => [i.id, i]));
+const GRADOS = [3,4,5,6], CLAVE = 'armador-eval-v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const filtro = {grados:new Set(), origen:new Set()};
+
+/* ---------- datos guardados ---------- */
+const nueva = () => ({id:'e' + Date.now() + Math.random().toString(36).slice(2,6), titulo:'Matemática - Evaluación', alumno:'', items:[]});
+function limpiar(h){
+  const d = new DOMParser().parseFromString(String(h), 'text/html');
+  d.querySelectorAll('script,iframe,object,embed,link,meta,style').forEach(e => e.remove());
+  d.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => { if(/^on/i.test(a.name) || /^\s*javascript:/i.test(a.value)) e.removeAttribute(a.name); }));
+  return d.body.innerHTML;
+}
+function sanear(e){
+  return {id:String(e.id || nueva().id), titulo:String(e.titulo || ''), alumno:String(e.alumno || ''),
+    items:(e.items || []).filter(x => POR[x.id]).map(x => ({id:x.id, html:x.html == null ? null : limpiar(x.html), salto:!!x.salto, renglones:+x.renglones || 0}))};
+}
+let estado;
+try{ estado = JSON.parse(localStorage.getItem(CLAVE)); estado.evals = estado.evals.map(sanear); }catch(_){ estado = null; }
+if(!estado || !estado.evals.length){ const e = nueva(); estado = {actual:e.id, evals:[e]}; }
+const actual = () => estado.evals.find(e => e.id === estado.actual) || estado.evals[0];
+let avisado = false;
+function guardar(){
+  try{ localStorage.setItem(CLAVE, JSON.stringify(estado)); }
+  catch(_){ if(!avisado){ avisado = true; alert('El navegador no pudo guardar. Usa "Descargar respaldo" para no perder el trabajo.'); } }
+}
+
+/* ---------- banco ---------- */
+const elegida = id => actual().items.some(x => x.id === id);
+function pasa(i){
+  const g = filtro.grados, tipo = $('#f-tipo').value, tema = $('#f-tema').value, q = sinAcentos($('#buscar').value);
+  // grado y tipo se cumplen sobre un mismo contenido
+  if(!i.contenidos.some(c => (!g.size || g.has(c.grado)) && (!tipo || (tipo === 'a') === c.amp))) return false;
+  if(filtro.origen.size && !filtro.origen.has(i.origen)) return false;
+  if(tema && !i.temas.includes(tema)) return false;
+  return !q || i.busca.includes(q);
+}
+function sinAcentos(s){ return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+ITEMS.forEach(i => { const d = document.createElement('div'); d.innerHTML = i.html;
+  i.busca = sinAcentos([i.titulo, d.textContent, i.temas.join(' '), i.contenidos.map(c => c.texto).join(' ')].join(' ')); });
+
+function contenidosHTML(i){
+  const gr = new Map();   // un encabezado por parte de la consigna, con sus contenidos debajo
+  i.contenidos.forEach(c => { const k = `<b>${esc(c.parte)}</b> · ${c.grado}° · ${esc(c.eje)}`; if(!gr.has(k)) gr.set(k, []); gr.get(k).push(c); });
+  return [...gr].map(([k,cs]) => `<p>${k}${cs.map(c => `<br>• ${esc(c.texto)}${c.amp ? ' <i>(ampliación)</i>' : ''}`).join('')}${cs[0].nota ? `<br><i>${esc(cs[0].nota)}</i>` : ''}</p>`).join('');
+}
+function pintarBanco(){
+  const vis = ITEMS.filter(pasa).sort((a,b) => Math.min(...a.grados) - Math.min(...b.grados) || a.origen - b.origen || a.num - b.num);
+  $('#resumen').textContent = `${vis.length} de ${ITEMS.length} consignas, ordenadas del grado de contenido más bajo al más alto.`;
+  $('#tarjetas').innerHTML = vis.map(i => `
+    <article class="tarjeta${elegida(i.id) ? ' sel' : ''}" data-id="${i.id}">
+      <div class="cab"><h3>${esc(i.titulo)}</h3><button data-ac="alternar">${elegida(i.id) ? '✓ Quitar' : '+ Agregar'}</button></div>
+      ${i.grados.map(g => `<span class="et g${g}">Contenido de ${g}°</span>`).join('')}
+      <span class="et">PP ${i.origen}° · n.º ${i.num}${i.desafio ? ' · desafío' : ''}</span>
+      ${i.temas.map(t => `<button class="et" data-ac="tema" data-t="${esc(t)}" title="Ver este tema en todos los grados">↕ ${esc(t)}</button>`).join('')}
+      <div class="vprevia cont" data-ac="abrir">${i.html}</div>
+      <details><summary>Contenidos y respuesta</summary>${contenidosHTML(i)}<p><b>Respuesta / qué mirar:</b> ${esc(i.resp)}</p></details>
+    </article>`).join('') || '<p>No hay consignas con esos filtros.</p>';
+}
+function pintarLista(){
+  const e = actual();
+  const h = e.items.map((x,k) => `<li data-k="${k}"><span>${k+1}. ${esc(POR[x.id].titulo)} <small>(${POR[x.id].grados.join('° y ')}°)</small></span>
+    <button data-ac="subir" title="Subir">↑</button><button data-ac="bajar" title="Bajar">↓</button><button data-ac="sacar" title="Quitar">✕</button></li>`).join('') || '<li>Todavía no hay consignas.</li>';
+  $('#l1').innerHTML = $('#l2').innerHTML = h;
+  $('#cuenta').textContent = e.items.length;
+}
+
+/* ---------- hoja ---------- */
+function pintarHoja(){
+  const e = actual();
+  $('#titulo').textContent = e.titulo; $('#alumno').value = e.alumno;
+  $('#items').innerHTML = e.items.map((x,k) => `
+    <div class="item${x.salto ? ' salto' : ''}" data-k="${k}">
+      <div class="herr">
+        <button data-ac="subir">↑ Subir</button><button data-ac="bajar">↓ Bajar</button>
+        <button data-ac="mas">+ Espacio</button>${x.renglones ? '<button data-ac="menos">− Espacio</button>' : ''}
+        <button data-ac="salto">${x.salto ? 'Sin salto de página' : 'Empezar en hoja nueva'}</button>
+        ${x.html != null ? '<button data-ac="original">Volver al original</button>' : ''}<button data-ac="sacar">✕ Quitar</button>
+      </div>
+      <div class="fila"><span class="n">${k+1})</span><div class="cont" contenteditable="true">${x.html ?? POR[x.id].html}</div></div>
+      ${'<div class="renglones"></div>'.repeat(x.renglones)}
+    </div>`).join('') || '<p>Elige consignas en el Banco.</p>';
+}
+function pintarGuardadas(){
+  $('#guardadas').innerHTML = estado.evals.map(e => `<option value="${esc(e.id)}"${e.id === estado.actual ? ' selected' : ''}>${esc((e.alumno ? e.alumno + ' · ' : '') + e.titulo)} (${e.items.length})</option>`).join('');
+}
+function pintarMapa(){
+  $('#mapa').innerHTML = `<table class="mapa"><tr><th>Tema</th>${GRADOS.map(g => `<th>${g}°</th>`).join('')}</tr>` +
+    TEMAS.map(t => `<tr><td>${esc(t)}</td>` + GRADOS.map(g => {
+      const n = ITEMS.filter(i => i.temas.includes(t) && i.grados.includes(g)).length;
+      return n ? `<td><button data-g="${g}" data-t="${esc(t)}">${n}</button></td>` : '<td class="vacio">—</td>';
+    }).join('') + '</tr>').join('') + '</table>';
+}
+function todo(){ pintarBanco(); pintarLista(); pintarHoja(); pintarGuardadas(); }
+function cambio(){ guardar(); pintarLista(); pintarHoja(); pintarGuardadas(); }
+
+/* ---------- acciones ---------- */
+function ver(v){
+  document.querySelectorAll('.vista').forEach(m => m.classList.toggle('on', m.id === 'v-' + v));
+  document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  scrollTo(0,0);
+}
+function filtrarTema(t, g){
+  $('#f-tema').value = t; $('#buscar').value = ''; $('#f-tipo').value = '';
+  filtro.grados.clear(); filtro.origen.clear(); if(g) filtro.grados.add(g);
+  pintarChips(); pintarBanco(); ver('banco');
+}
+function pintarChips(){
+  $('#f-grado').innerHTML = GRADOS.map(g => `<button data-c="grados" data-n="${g}" class="${filtro.grados.has(g) ? 'on' : ''}">${g}°</button>`).join('');
+  $('#f-origen').innerHTML = [4,5,6,7].map(g => `<button data-c="origen" data-n="${g}" class="${filtro.origen.has(g) ? 'on' : ''}">PP ${g}°</button>`).join('');
+}
+function accionItem(ac, k){
+  const it = actual().items, x = it[k];
+  if(ac === 'subir' && k > 0) [it[k-1], it[k]] = [x, it[k-1]];
+  else if(ac === 'bajar' && k < it.length-1) [it[k+1], it[k]] = [x, it[k+1]];
+  else if(ac === 'sacar'){ if(x.html != null && !confirm('Esta consigna tiene cambios tuyos que se van a perder. ¿Quitarla?')) return; it.splice(k,1); }
+  else if(ac === 'mas') x.renglones++;
+  else if(ac === 'menos') x.renglones--;
+  else if(ac === 'salto') x.salto = !x.salto;
+  else if(ac === 'original'){ if(!confirm('¿Descartar tus cambios en esta consigna?')) return; x.html = null; }
+  cambio(); if(ac === 'sacar') pintarBanco();
+}
+
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('[data-v],[data-c],[data-ac],[data-t]');
+  if(!b) return;
+  if(b.dataset.v) return ver(b.dataset.v);
+  if(b.dataset.c){ const s = filtro[b.dataset.c], n = +b.dataset.n; s.has(n) ? s.delete(n) : s.add(n); pintarChips(); return pintarBanco(); }
+  const ac = b.dataset.ac;
+  if(!ac) return filtrarTema(b.dataset.t, +b.dataset.g);
+  if(ac === 'abrir') return b.classList.toggle('abierta');
+  if(ac === 'tema') return filtrarTema(b.dataset.t);
+  if(ac === 'alternar'){
+    const id = b.closest('[data-id]').dataset.id, it = actual().items, k = it.findIndex(x => x.id === id);
+    if(k >= 0) return accionItem('sacar', k);
+    it.push({id, html:null, salto:false, renglones:0}); cambio();
+    const t = b.closest('.tarjeta'); t.classList.add('sel'); b.textContent = '✓ Quitar'; return;
+  }
+  accionItem(ac, +b.closest('[data-k]').dataset.k);
+});
+
+$('#items').addEventListener('input', ev => {
+  const c = ev.target.closest('.cont'); if(!c) return;
+  const div = c.closest('.item'), x = actual().items[+div.dataset.k];
+  x.html = c.innerHTML; guardar();
+  if(!div.querySelector('[data-ac=original]')){
+    const b = document.createElement('button'); b.dataset.ac = 'original'; b.textContent = 'Volver al original';
+    div.querySelector('[data-ac=sacar]').before(b);
+  }
+});
+// al pegar, solo texto (sin formato de otras páginas)
+$('#hoja').addEventListener('paste', ev => { ev.preventDefault(); document.execCommand('insertText', false, ev.clipboardData.getData('text/plain')); });
+$('#titulo').addEventListener('input', () => { actual().titulo = $('#titulo').textContent; guardar(); pintarGuardadas(); });
+$('#alumno').addEventListener('input', () => { actual().alumno = $('#alumno').value; guardar(); pintarGuardadas(); });
+['#buscar','#f-tema','#f-tipo'].forEach(s => $(s).addEventListener('input', pintarBanco));
+$('#limpiar').onclick = () => filtrarTema('');
+$('#guardadas').onchange = ev => { estado.actual = ev.target.value; guardar(); todo(); };
+$('#nueva').onclick = () => { const e = nueva(); estado.evals.push(e); estado.actual = e.id; guardar(); todo(); };
+$('#duplicar').onclick = () => { const e = sanear(JSON.parse(JSON.stringify(actual()))); e.id = nueva().id; e.titulo += ' (copia)'; estado.evals.push(e); estado.actual = e.id; guardar(); todo(); };
+$('#borrar').onclick = () => {
+  const e = actual(); if(!confirm(`¿Borrar "${(e.alumno ? e.alumno + ' · ' : '') + e.titulo}"?`)) return;
+  estado.evals = estado.evals.filter(x => x !== e); if(!estado.evals.length) estado.evals.push(nueva());
+  estado.actual = estado.evals[0].id; guardar(); todo();
+};
+$('#exportar').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(estado)], {type:'application/json'}));
+  a.download = 'evaluaciones-respaldo-' + new Date().toISOString().slice(0,10) + '.json'; a.click();
+};
+$('#importar').onclick = () => $('#archivo').click();
+$('#archivo').onchange = async ev => {
+  try{
+    const lista = JSON.parse(await ev.target.files[0].text()).evals.map(sanear);
+    // no pisa lo que ya hay: si el identificador existe y cambió, entra como copia
+    for(const e of lista){
+      const v = estado.evals.find(x => x.id === e.id);
+      if(!v) estado.evals.push(e);
+      else if(JSON.stringify(v) !== JSON.stringify(e)){ e.id = nueva().id; e.titulo += ' (del respaldo)'; estado.evals.push(e); }
+    }
+    guardar(); todo(); alert('Respaldo cargado.');
+  }catch(_){ alert('Ese archivo no es un respaldo del armador.'); }
+  ev.target.value = '';
+};
+
+function armarGuia(){
+  const e = actual();
+  $('#guia').innerHTML = `<h2>Guía docente · ${esc(e.titulo)}${e.alumno ? ' · ' + esc(e.alumno) : ''}</h2>
+    <table><thead><tr><th>N.º</th><th>Consigna</th><th>Contenidos que evalúa</th><th>Respuesta del original / qué mirar</th><th>Logrado / En proceso / No logrado</th></tr></thead>` +
+    e.items.map((x,k) => { const i = POR[x.id]; return `<tr><td>${k+1}</td><td>${esc(i.titulo)}${x.html != null ? '<br><i>Editada: revisar la respuesta.</i>' : ''}</td><td>${contenidosHTML(i)}</td><td>${esc(i.resp)}</td><td></td></tr>`; }).join('') + '</table>';
+}
+function imprimir(guia){ armarGuia(); ver('hoja'); document.body.classList.toggle('imp-guia', guia); print(); }
+$('#p-hoja').onclick = () => imprimir(false);
+$('#p-guia').onclick = () => imprimir(true);
+addEventListener('afterprint', () => document.body.classList.remove('imp-guia'));
+
+$('#f-tema').innerHTML = '<option value="">Todos</option>' + TEMAS.map(t => `<option>${esc(t)}</option>`).join('');
+pintarChips(); pintarMapa(); todo();
+</script>
+</body>
+</html>
